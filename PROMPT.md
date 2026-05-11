@@ -762,3 +762,180 @@ If something doesn't compile, **fix it before declaring done** — don't paper o
 If user reports something doesn't work, **trust them and check** — don't double down on a previous claim. The "มันไม่มีอ่ะ" moment was a real Edit-failed-silently case; that can happen again.
 
 ฝันดี 🌙 — see you next session.
+
+---
+
+# Session 2 — May 2026 — Major additions
+
+**Last updated:** end of session that shipped Maximum Auto-Tune, Network page (~50 tweaks), Gaming-page expansion (~45 tweaks total), and pushed the project to GitHub as `masuzu2/Masuzu-WinOpt`.
+
+## 25. New top-level features
+
+### 25.1 One-Click Boost on Dashboard
+- **Quick Boost (~30 s)**: snapshot → apply Safe+Moderate tweaks → generate+activate Gaming power plan.
+- **Maximum Auto-Tune (~12–15 min)**: snapshot → analyze → generate baseline Gaming plan + activate → 50-round Win32PrioritySeparation test → AutoTuneEngine sweeps 3 tunables (SystemResponsiveness, ProcessorBoostMode, MinProcessorState) — each candidate benchmarked under contention — → applies winners → applies remaining gaming tweaks INCLUDING Advanced (TdrDelay + DisablePagingExecutive) → prompts reboot via `shutdown /r /t 10`.
+- Hero card on Dashboard with idle/running/results states, live stage+sub-detail progress, per-tunable winner list with +% gain vs worst, undo button.
+
+### 25.2 Network page (`/Network` nav, Server24 icon)
+- **~50 tweaks** across 3 sections × 12 subsections:
+  - Adapter Advanced (~25): Offloads, Power & Wake, RSS, Buffers, Misc — driver-dependent, unsupported entries auto-disabled.
+  - Per-Interface TCP (3): TcpAckFrequency, TCPNoDelay, TcpDelAckTicks.
+  - Global Stack (~14): Throttling & Latency, TCP/IP Core, DNS Cache, Global Offloads.
+- **4 preset profiles** (one-click apply): Competitive Gaming, Streaming, Balanced, Reset to Windows Defaults.
+- WMI enumeration of physical adapters, registry-path resolution via PNPDeviceID → Class\{4d36e972-...}\NNNN.
+- Backup writes a .reg file per adapter under `%LocalAppData%\WinOpt\NetworkBackups\`. Restore via `regedit /s`.
+
+### 25.3 Gaming page expansion (~45 tweaks total — 10 original + ~35 new)
+- **12 Windows Debloat tweaks**: 6 services (DiagTrack, dmwappush, SysMain, WSearch, XblAuthManager, XblGameSave) + 6 registry (Telemetry off, Cortana off, Visual Effects → Best Performance, FSE allowed, Auto Game Mode on, Background UWP Apps off).
+- **8 Per-game profiles** (FiveM 🚓 / Valorant 🎯 / CS2 🔫 / PUBG 🪖 / Apex 🛰 / R6S 🛡 / OW2 👁 / The Finals 🏆): auto-scan known install paths, apply anti-cheat-safe HKCU writes only — `AppCompatFlags\Layers` (DISABLEDXMAXIMIZEDWINDOWEDMODE + HIGHDPIAWARE) + `UserGpuPreferences` (GpuPreference=2). No IFEO, no process tampering.
+- **6 more debloat services**: Spooler, Themes, bthserv, WerSvc, BITS, RemoteRegistry.
+- **4 Latency tweaks**: MouseDataQueueSize=16, KeyboardDataQueueSize=16, NoLazyMode (MMCSS stays hot), USB Selective Suspend global off.
+- **3 Graphics tweaks**: Disable Multi-Plane Overlay (OverlayTestMode=5 — fixes flicker), HAGS toggle (HwSchMode=2), MMCSS Games extended (Latency Sensitive=True / Clock Rate=10000 / Affinity=0).
+- **3 Filesystem tweaks**: NTFS Disable Last-Access (0x80000001), NTFS Disable 8.3 names, Disable Storage Sense.
+- **1 Advanced** (Spectre/Meltdown mitigations off — FeatureSettingsOverride=3 — gated behind explicit Apply click; never in "Apply all recommended").
+
+## 26. Architecture additions
+
+### 26.1 Tuning framework (`WinOpt.Core/Tuning/`)
+- `IBenchmarkProbe` + `ContentionProbe` — extracted reusable mixed-workload measurement (CPU + memory-bandwidth contention) from the heavy 50-round test. Returns Mops/s.
+- `ITunable` interface + `TunableCandidate` / `TunableCandidateScore` / `TunableSweepResult` records.
+- Implementations: `SystemResponsivenessTunable` (in Gaming), `BoostModeTunable` + `MinProcessorStateTunable` (in Infrastructure — they write to active power plan via IPowerPlanService).
+
+### 26.2 Auto-tune engine (`WinOpt.Presentation/Orchestration/`)
+- `AutoTuneEngine`: coordinate-descent sweep. For each ITunable, N rounds × shuffled candidate order × benchmark probe; pick winner by trimmed mean; apply; move on. Default = 25 rounds × 500 ms measurement.
+- `MaximumOptimizer`: top-level 7-stage pipeline (Backup → Analyze → Generate Plan → Scheduler Test → AutoTune Sweeps → Static Tweaks → Done). Returns `MaximumResult` with scheduler winner + per-tunable winners + applied/failed lists + reboot-required flag.
+- `OneClickOptimizer`: simpler 5-stage pipeline for Quick mode (no test, no autotune). Both share `OneClickStage` enum + backup/undo infrastructure.
+
+### 26.3 `IExtensibleTargetTweak` interface (`WinOpt.Gaming/`)
+- Optional interface tweaks can implement to declare their own `RegistryTarget`s for backup purposes — used by all the new debloat tweaks + per-game tweaks (which have dynamic targets based on detected install paths).
+- `GamingOrchestrator.TargetsFor` now checks `if (t is IExtensibleTargetTweak ext) return ext.GetTargets()` first, falls back to the legacy static switch.
+
+### 26.4 Per-game system (`WinOpt.Gaming/PerGame/`)
+- `KnownGameProfile` record + `KnownGameProfiles.All` (8 entries) with candidate exe paths covering Steam / Epic / Battle.net / Riot / Origin / Ubisoft Connect on C: / D: / E: drives.
+- `PerGameTweak`: single concrete class wrapping a profile. One DI registration per profile (loop in App.xaml.cs).
+
+### 26.5 Network infrastructure (`WinOpt.Infrastructure/Network/`)
+- `NetworkAdapterService`: WMI enumeration → registry path resolution → read/write per-NIC + per-interface + global registry → profile apply → .reg snapshot/restore.
+- `NetworkTweakCatalog`: 50 `NetworkTweakDef` records with `Section` + `Subsection` for grouped UI rendering.
+- `NetworkProfiles`: 4 preset bundles as `IReadOnlyDictionary<string, int>` (tweak-id → option-index).
+
+## 27. UI additions
+
+### 27.1 New page + nav item
+- `NetworkPage.xaml` + `NetworkPage.xaml.cs` + `NetworkViewModel.cs`.
+- Nav menu item between Gaming and Monitor, icon `Server24` (verified safe).
+- Profile cards row at top → adapter ComboBox + Backup/Restore/Apply-all buttons → 3 sections with nested `ItemsControl` (`TweakSubsectionGroup`s) for subsection headers.
+- `TweakRowTemplate` defined in `<StackPanel.Resources>` at the TOP of the StackPanel (XAML requires property elements at start or end of content — not middle).
+
+### 27.2 Dashboard hero card (One-Click Boost)
+- Replaces the previous "Quick optimization" section position (it's now BELOW the active-plan card).
+- 3 visibility states via `MultiDataTrigger` on `IsBoosting` + `BoostResult`/`MaximumResult` null-checks: idle / running / results.
+- Custom gradient progress bar via `ProgressToWidthMultiConverter` (multi-value: fraction + container width → pixel width).
+- Results display per-tunable winner list as `ItemsControl` bound to `MaximumResult.TunableSweeps` with green +% pills.
+
+### 27.3 New converter
+- `ProgressToWidthMultiConverter` (in `CommonConverters.cs`, registered in `App.xaml` as `ProgressToWidth`) — used by the custom progress bar in the boost hero card.
+
+## 28. Bug fixes shipped this session
+
+### 28.1 MouseWheelRouter and Run elements
+- `MouseWheelRouter.OnPreviewMouseWheel` walked `e.OriginalSource` up via `VisualTreeHelper.GetParent()`. When the cursor was over a `<Run>` (a `TextElement`/`ContentElement`, NOT a Visual), this threw `System.InvalidOperationException: 'System.Windows.Documents.Run' is not a Visual or Visual3D.`
+- **Fix:** in `GetVisualOrLogicalParent`, check `if (d is Visual or Visual3D)` before calling `VisualTreeHelper.GetParent`; otherwise drop straight to `LogicalTreeHelper.GetParent`. Affects EVERY page with `<Run>` content (Dashboard / Gaming / Backups / Monitor / Network).
+
+### 28.2 GamingPage XAML — Run.Text 2-way binding crash
+- 12 `<Run Text="{Binding ...}" />` bindings against read-only properties on `CandidateRow` + `TweakTestResult` were crashing the Gaming page on test completion. Documented in §6.6.
+- **Fix:** added `, Mode=OneWay` to all 12 (and to 2 in MonitoringPage as a preventive measure on `Latest.Ram*Bytes` record fields).
+
+## 29. GitHub publish
+
+- Repo: **https://github.com/masuzu2/Masuzu-WinOpt** (public).
+- Auth: gh CLI 2.92.0 installed via winget; user authenticated as `masuzu2`.
+- Initial commit `154d367` — 131 files (bin / obj / publish / Logs excluded via `.gitignore`).
+- Default branch `main`, tracking `origin/main`.
+- Repo `masuzu2/Masuzu` already existed (Feb 2025 content, unrelated), so we used `Masuzu-WinOpt` instead.
+- Future commits: `git push` works out of the box (tracking is set).
+- Internal namespace/assembly names stayed `WinOpt.*` per user choice ("Repo only" rename scope). The README + window title + paths still say WinOpt.
+
+## 30. Updated state at handoff
+
+### 30.1 Last build
+- `dotnet build` → **0 warning(s) 0 error(s)** across 7 projects.
+- `dotnet publish` → single-file EXE produced.
+- Smoke launch → PID alive at ~130 MB, ~20–22 threads, no crash log.
+
+### 30.2 What works end-to-end
+- All 9 nav pages (Dashboard / Generate / Hardware / Power Plans / Gaming / Network / Monitor / Benchmarks / Backups) render and function.
+- Maximum Auto-Tune pipeline launches but has NOT been fully run by the user end-to-end (~15 min commitment). Same caveat as the Win32PrioritySeparation 50-round test in §15.3.
+- Network adapter enumeration tested at launch (no crash); profile apply + per-tweak apply not yet end-to-end tested by user.
+
+### 30.3 Updated decision tree
+On resume, the user might ask for:
+- **A. Continue scope creep on Gaming / Network** — they've asked twice for "ทำให้ดีที่สุด" expansions. Be ready to add another 10–15 tweaks (NVIDIA-specific GPU registry, BCD `useplatformclock` / `disabledynamictick`, more service disables, IPv6 stack tweaks).
+- **B. Test Maximum Auto-Tune end-to-end** + interpret per-tunable winners.
+- **C. Apply Per-Game profiles** for actually-installed games + verify path detection works.
+- **D. Add the InterruptAffinity ps1 features** they originally mentioned but pivoted away from — pin NIC ISRs/DPCs to specific CPUs via `MSISupported` / `DevicePolicy` / `DevicePriority` registry under `\HKLM\...\Class\{4d36e972...}\NNNN\Interrupt Management\Affinity Policy`. Pairs with the RSS Base Proc Number tweak on the Network page.
+- **E. Rename to Masuzu for real** (full namespace rebrand) — they previously chose "Repo only" but might change their mind.
+- **F. Build a release artifact** — publish single-file, code-sign maybe, post a Release on the GitHub repo.
+
+## 31. New CRITICAL tech-debt notes
+
+### 31.1 XAML `<StackPanel.Resources>` placement
+Property-element children (e.g. `<StackPanel.Resources>`, `<X.Style>`) must be the FIRST or LAST child of their parent — never in the middle. Putting `<StackPanel.Resources>` between regular content children throws `MC3088 Property elements cannot be in the middle of an element's content`. Fix: move it to right after the opening tag.
+
+### 31.2 `Setter.Value` cannot contain a `<Binding>`
+Trying to put a `Binding` inside `Setter.Value` (e.g. binding visibility to a converted property from inside a `MultiDataTrigger.Setters`) silently fails on .NET WPF — Setters expect static values. Workaround: invert the trigger logic so the value is static.
+
+### 31.3 `BestRawValue` is `object`, not `int`
+`TweakTestResult.BestRawValue` is typed as `object` (boxed int). Cast before using: `int bestRawInt = (int)testResult.BestRawValue;`. The format specifier `{value:X2}` works in structured-logging template strings (ILogger boxes anyway) but won't compile in a C# string-interpolation context against `object`.
+
+### 31.4 `gh` CLI install path
+Installed by `winget install --id GitHub.cli`. On this machine: `C:\Program Files\GitHub CLI\gh.exe`. PATH refresh requires new terminal — in the current shell session, use the full path to invoke. The user can do `! "C:\Program Files\GitHub CLI\gh.exe" ...` style or just open a new terminal for ambient `gh`.
+
+### 31.5 Git config
+Global `user.name` + `user.email` were unset on this machine at session start. Per CLAUDE.md the user's email is `chinnapatsamsung123@gmail.com`. Committed using inline `git -c user.email="..." -c user.name="Chinnapat" commit ...` rather than modifying global config (per the harness's git-safety protocol). On resume, future commits will need either the same inline flags or a one-time `git config --global user.{name,email} "..."` from the user.
+
+## 32. New file inventory (additions to §17)
+
+### WinOpt.Core/Tuning/
+- `IBenchmarkProbe.cs`, `ContentionProbe.cs` — extracted from Win32PrioritySeparationTweak.
+- `ITunable.cs` — interface + records.
+
+### WinOpt.Gaming/Tunables/
+- `SystemResponsivenessTunable.cs`.
+
+### WinOpt.Gaming/PerGame/
+- `KnownGameProfile.cs`, `PerGameTweak.cs`.
+
+### WinOpt.Gaming/Tweaks/Debloat/
+- `ServiceControl.cs` — sc.exe wrapper helper.
+- `DebloatServiceTweaks.cs` — DiagTrack/dmwappush/SysMain/WSearch/XblAuth/XblSave.
+- `DebloatRegistryTweaks.cs` — Telemetry/Cortana/VisualEffects/FSE/GameModeAuto/BackgroundApps.
+- `MoreServiceTweaks.cs` — Spooler/Themes/bthserv/WerSvc/BITS/RemoteRegistry.
+
+### WinOpt.Gaming/Tweaks/Latency/, Tweaks/Graphics/, Tweaks/Filesystem/, Tweaks/Advanced/
+- `LatencyTweaks.cs` — Mouse/Keyboard queue size + NoLazyMode + USB suspend.
+- `GraphicsTweaks.cs` — MPO disable + HAGS toggle + Games task extended.
+- `FilesystemTweaks.cs` — NTFS LastAccess + 8.3 names + StorageSense.
+- `MitigationsTweak.cs` — Spectre/Meltdown off (Advanced).
+
+### WinOpt.Gaming/
+- `IExtensibleTargetTweak.cs` — interface for tweaks that compute their own targets.
+
+### WinOpt.Infrastructure/Network/
+- `NetworkTweakCatalog.cs`, `NetworkProfiles.cs`, `NetworkAdapterService.cs`.
+
+### WinOpt.Infrastructure/Tunables/
+- `BoostModeTunable.cs`, `MinProcessorStateTunable.cs`.
+
+### WinOpt.Presentation/Orchestration/
+- `OneClickOptimizer.cs`, `AutoTuneEngine.cs`, `MaximumOptimizer.cs`.
+
+### WinOpt.Presentation/ViewModels/
+- `NetworkViewModel.cs`.
+
+### WinOpt.App/Views/
+- `NetworkPage.xaml` + `NetworkPage.xaml.cs`.
+
+---
+
+ฝันดีอีกครั้ง 🌙 — repo อยู่ที่ github.com/masuzu2/Masuzu-WinOpt, จะกลับมาทำต่อตรงไหนก็ได้.
