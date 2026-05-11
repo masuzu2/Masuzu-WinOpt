@@ -1,0 +1,36 @@
+# Build
+[Bb]in/
+[Oo]bj/
+[Ll]og/
+[Ll]ogs/
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+*.userprefs
+.vs/
+
+# .NET
+*.dll
+*.exe
+*.pdb
+*.cache
+*.tlog
+project.lock.json
+project.fragment.lock.json
+artifacts/
+publish/
+
+# Rider/VS
+.idea/
+*.swp
+*.tmp
+
+# OS
+Thumbs.db
+Desktop.ini
+.DS_Store
+
+# Local config
+appsettings.Local.json
+*.local.json

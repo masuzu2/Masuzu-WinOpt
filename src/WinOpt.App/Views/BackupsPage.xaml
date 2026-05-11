@@ -1,0 +1,109 @@
+<Page
+    x:Class="WinOpt.App.Views.BackupsPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+    Title="Backups">
+
+    <Grid Margin="32,28,32,28">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <!-- HERO HEADER -->
+        <Grid Grid.Row="0" Margin="0,0,0,16">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <StackPanel Grid.Column="0">
+                <TextBlock Style="{StaticResource EyebrowLabel}" Text="BACKUPS" />
+                <TextBlock Style="{StaticResource HeroDisplay}" Margin="0,6,0,4" Text="Roll back any optimization" />
+                <TextBlock Style="{StaticResource HeroSubtitle}">
+                    <Run Text="WinOpt snapshots every existing scheme before each apply. Snapshots live under: " />
+                    <Run Text="{Binding BackupRoot, Mode=OneWay}" FontFamily="Consolas" Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
+                </TextBlock>
+            </StackPanel>
+            <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Top">
+                <ui:Button Content="Snapshot now" Icon="{ui:SymbolIcon Save24}" Appearance="Primary"
+                           Command="{Binding SnapshotCommand}" />
+                <ui:Button Content="Refresh" Icon="{ui:SymbolIcon ArrowSync24}" Margin="8,0,0,0"
+                           Appearance="Secondary" Command="{Binding RefreshCommand}" />
+            </StackPanel>
+        </Grid>
+
+        <TextBlock Grid.Row="1" Style="{StaticResource CaptionText}" Margin="0,0,0,12"
+                   Text="{Binding Status}"
+                   Visibility="{Binding Status, Converter={StaticResource NotNullToVisibility}}" />
+
+        <!-- BACKUP CARDS -->
+        <ScrollViewer Grid.Row="2" VerticalScrollBarVisibility="Auto">
+            <ItemsControl ItemsSource="{Binding Backups}">
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                        <Border CornerRadius="{StaticResource CornerRadiusLarge}" Padding="20" Margin="0,0,0,12"
+                                Background="{DynamicResource ControlFillColorDefaultBrush}"
+                                BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}" BorderThickness="1">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <StackPanel Grid.Column="0">
+                                    <TextBlock Style="{StaticResource CardTitle}"
+                                               Text="{Binding CreatedAt, StringFormat='Snapshot from {0:yyyy-MM-dd HH:mm:ss}'}" />
+                                    <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
+                                        <Border Style="{StaticResource Pill}">
+                                            <StackPanel Orientation="Horizontal">
+                                                <TextBlock Style="{StaticResource PillText}" Text="{Binding PlanCount}" Foreground="{DynamicResource AccentTextFillColorPrimaryBrush}" />
+                                                <TextBlock Style="{StaticResource PillText}" Text="  plan(s)" />
+                                            </StackPanel>
+                                        </Border>
+                                    </StackPanel>
+                                    <TextBlock Style="{StaticResource CaptionText}" Margin="0,8,0,0"
+                                               FontFamily="Consolas" Text="{Binding Directory}" />
+                                </StackPanel>
+                                <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                                    <ui:Button Icon="{ui:SymbolIcon ArrowUndo24}" Content="Restore" Appearance="Caution"
+                                               Margin="0,0,6,0"
+                                               Command="{Binding DataContext.RestoreCommand, RelativeSource={RelativeSource AncestorType=Page}}"
+                                               CommandParameter="{Binding}" />
+                                    <ui:Button Icon="{ui:SymbolIcon FolderOpen24}" Appearance="Secondary"
+                                               ToolTip="Open folder"
+                                               Command="{Binding DataContext.OpenFolderCommand, RelativeSource={RelativeSource AncestorType=Page}}"
+                                               CommandParameter="{Binding}" />
+                                </StackPanel>
+                            </Grid>
+                        </Border>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+        </ScrollViewer>
+
+        <!-- empty-state hint -->
+        <Border Grid.Row="2" Padding="32" CornerRadius="{StaticResource CornerRadiusLarge}"
+                Background="{DynamicResource ControlFillColorDefaultBrush}"
+                BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}" BorderThickness="1"
+                VerticalAlignment="Top" HorizontalAlignment="Center" Margin="0,40,0,0">
+            <Border.Style>
+                <Style TargetType="Border">
+                    <Setter Property="Visibility" Value="Collapsed" />
+                    <Style.Triggers>
+                        <DataTrigger Binding="{Binding Backups.Count}" Value="0">
+                            <Setter Property="Visibility" Value="Visible" />
+                        </DataTrigger>
+                    </Style.Triggers>
+                </Style>
+            </Border.Style>
+            <StackPanel HorizontalAlignment="Center">
+                <TextBlock Text="🗄" FontSize="40" HorizontalAlignment="Center" Margin="0,0,0,10" />
+                <TextBlock Style="{StaticResource CardTitle}" HorizontalAlignment="Center" Text="No backups yet" />
+                <TextBlock Style="{StaticResource MutedText}" HorizontalAlignment="Center" Margin="0,6,0,0"
+                           Text="Either apply a generated plan (auto-snapshots) or click Snapshot now to capture the current state." />
+            </StackPanel>
+        </Border>
+    </Grid>
+</Page>

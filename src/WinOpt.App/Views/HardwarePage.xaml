@@ -1,0 +1,162 @@
+<Page
+    x:Class="WinOpt.App.Views.HardwarePage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+    Title="Hardware">
+
+    <ScrollViewer VerticalScrollBarVisibility="Auto">
+        <StackPanel Margin="32,28,32,28" MaxWidth="1280" HorizontalAlignment="Stretch">
+
+            <!-- HERO HEADER -->
+            <Grid Margin="0,0,0,8">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <StackPanel Grid.Column="0">
+                    <TextBlock Style="{StaticResource EyebrowLabel}" Text="HARDWARE" />
+                    <TextBlock Style="{StaticResource HeroDisplay}" Margin="0,6,0,4" Text="System inventory" />
+                    <TextBlock Style="{StaticResource HeroSubtitle}"
+                               Text="Detected via WMI, GetLogicalProcessorInformationEx, and System.Runtime.Intrinsics. Reflects the live state of this machine — re-analyze any time hardware changes." />
+                </StackPanel>
+                <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Top">
+                    <ui:Button Icon="{ui:SymbolIcon ArrowSync24}" Content="Re-analyze" Appearance="Secondary"
+                               Command="{Binding AnalyzeCommand}" />
+                    <ui:ProgressRing IsIndeterminate="True" Width="22" Height="22" Margin="12,6,0,0"
+                                     Visibility="{Binding IsLoading, Converter={StaticResource BoolToVisibility}}" />
+                </StackPanel>
+            </Grid>
+
+            <!-- HERO SUMMARY CARD -->
+            <Border CornerRadius="{StaticResource CornerRadiusLarge}" Padding="28" Margin="0,16,0,16"
+                    Background="{StaticResource HeroSurfaceBrush}"
+                    BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}" BorderThickness="1">
+                <StackPanel>
+                    <TextBlock Style="{StaticResource EyebrowLabel}" Text="PRIMARY PROCESSOR" />
+                    <TextBlock Style="{StaticResource HeroDisplay}" FontSize="26" Margin="0,6,0,2"
+                               Text="{Binding HeroTitle}" />
+                    <TextBlock Style="{StaticResource HeroSubtitle}" Text="{Binding HeroSubtitle}" />
+
+                    <UniformGrid Columns="3" Margin="0,20,0,0">
+                        <StackPanel>
+                            <TextBlock Style="{StaticResource MetricLabel}" Text="Core" />
+                            <TextBlock Style="{StaticResource BodyText}" Margin="0,4,0,0" Text="{Binding CoreLine}" />
+                        </StackPanel>
+                        <StackPanel>
+                            <TextBlock Style="{StaticResource MetricLabel}" Text="Graphics" />
+                            <TextBlock Style="{StaticResource BodyText}" Margin="0,4,0,0" Text="{Binding GpuLine}" />
+                        </StackPanel>
+                        <StackPanel>
+                            <TextBlock Style="{StaticResource MetricLabel}" Text="Memory" />
+                            <TextBlock Style="{StaticResource BodyText}" Margin="0,4,0,0" Text="{Binding MemoryLine}" />
+                        </StackPanel>
+                    </UniformGrid>
+
+                    <StackPanel Margin="0,16,0,0">
+                        <TextBlock Style="{StaticResource MetricLabel}" Text="OS" />
+                        <TextBlock Style="{StaticResource BodyText}" Margin="0,4,0,0" Text="{Binding OsLine}" />
+                    </StackPanel>
+
+                    <!-- capability chips -->
+                    <ItemsControl ItemsSource="{Binding Capabilities}" Margin="0,18,0,0">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <WrapPanel Orientation="Horizontal" />
+                            </ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Border Margin="0,0,8,8">
+                                    <Border.Style>
+                                        <Style TargetType="Border" BasedOn="{StaticResource Pill}">
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding IsAccent}" Value="True">
+                                                    <Setter Property="Background" Value="#283A2C" />
+                                                    <Setter Property="BorderBrush" Value="#3FB950" />
+                                                </DataTrigger>
+                                                <DataTrigger Binding="{Binding IsWarning}" Value="True">
+                                                    <Setter Property="Background" Value="#3D1F22" />
+                                                    <Setter Property="BorderBrush" Value="#F85149" />
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </Border.Style>
+                                    <TextBlock Text="{Binding Label}">
+                                        <TextBlock.Style>
+                                            <Style TargetType="TextBlock" BasedOn="{StaticResource PillText}">
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding IsAccent}" Value="True">
+                                                        <Setter Property="Foreground" Value="#3FB950" />
+                                                    </DataTrigger>
+                                                    <DataTrigger Binding="{Binding IsWarning}" Value="True">
+                                                        <Setter Property="Foreground" Value="#F85149" />
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </TextBlock.Style>
+                                    </TextBlock>
+                                </Border>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </StackPanel>
+            </Border>
+
+            <!-- DETAIL CARDS -->
+            <TextBlock Style="{StaticResource SectionTitle}" Text="Detected components" Margin="0,8,0,14" />
+
+            <ItemsControl ItemsSource="{Binding Cards}">
+                <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate>
+                        <WrapPanel Orientation="Horizontal" />
+                    </ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                        <Border CornerRadius="{StaticResource CornerRadiusLarge}" Margin="0,0,16,16" Width="400" Padding="20"
+                                Background="{DynamicResource ControlFillColorDefaultBrush}"
+                                BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}" BorderThickness="1">
+                            <StackPanel>
+                                <Grid Margin="0,0,0,10">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <StackPanel Grid.Column="0">
+                                        <TextBlock Style="{StaticResource EyebrowLabel}" Text="{Binding Tag}" />
+                                        <TextBlock Style="{StaticResource CardTitle}" Margin="0,4,0,0" Text="{Binding Subtitle}" />
+                                    </StackPanel>
+                                    <TextBlock Grid.Column="1" Text="{Binding Glyph}" FontSize="24" VerticalAlignment="Top" />
+                                </Grid>
+
+                                <ItemsControl ItemsSource="{Binding Rows}">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <Grid Margin="0,4,0,4">
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="140" />
+                                                    <ColumnDefinition Width="*" />
+                                                </Grid.ColumnDefinitions>
+                                                <TextBlock Grid.Column="0" Style="{StaticResource MetricLabel}" Text="{Binding Item1}" />
+                                                <TextBlock Grid.Column="1" Style="{StaticResource BodyText}" Text="{Binding Item2}" />
+                                            </Grid>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </StackPanel>
+                        </Border>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+
+            <!-- error -->
+            <Border CornerRadius="{StaticResource CornerRadiusSmall}" Padding="14" Margin="0,8,0,0"
+                    Background="#3D1F22" BorderBrush="#F85149" BorderThickness="1"
+                    Visibility="{Binding Error, Converter={StaticResource NotNullToVisibility}}">
+                <TextBlock Style="{StaticResource BodyText}" Foreground="#F85149" Text="{Binding Error}" />
+            </Border>
+
+        </StackPanel>
+    </ScrollViewer>
+</Page>

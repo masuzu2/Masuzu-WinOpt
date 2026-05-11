@@ -1,0 +1,265 @@
+<Page
+    x:Class="WinOpt.App.Views.NetworkPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+    Title="Network">
+
+    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+        <StackPanel Margin="32,28,32,28" MaxWidth="1280" HorizontalAlignment="Stretch">
+            <StackPanel.Resources>
+                <DataTemplate x:Key="TweakRowTemplate">
+                    <Border Margin="0,0,0,8" Padding="16,14,16,14" CornerRadius="{StaticResource CornerRadiusSmall}"
+                            Background="{DynamicResource ControlFillColorDefaultBrush}"
+                            BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}" BorderThickness="1">
+                        <StackPanel>
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <StackPanel Grid.Column="0">
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="Auto" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock Grid.Column="0" Style="{StaticResource CardTitle}" Text="{Binding Def.Title, Mode=OneWay}" />
+                                        <Border Grid.Column="1" Margin="10,2,0,0" Padding="8,2,8,2"
+                                                CornerRadius="{StaticResource CornerRadiusPill}"
+                                                Background="#283A2C" BorderBrush="#3FB950" BorderThickness="1"
+                                                Visibility="{Binding IsAtRecommended, Converter={StaticResource BoolToVisibility}}">
+                                            <TextBlock FontSize="10" FontWeight="SemiBold" Foreground="#3FB950" Text="AT RECOMMENDED" />
+                                        </Border>
+                                    </Grid>
+                                    <TextBlock Style="{StaticResource MutedText}" Margin="0,4,0,0" TextWrapping="Wrap"
+                                               Text="{Binding Def.Description, Mode=OneWay}" />
+                                    <TextBlock Style="{StaticResource CaptionText}" Margin="0,6,0,0">
+                                        <Run Text="Current: " Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                                        <Run Text="{Binding CurrentDisplay, Mode=OneWay}" FontWeight="SemiBold" Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
+                                        <Run Text="     ·  Recommended: " Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                                        <Run Text="{Binding RecommendedDisplay, Mode=OneWay}" FontWeight="SemiBold" Foreground="{DynamicResource AccentTextFillColorPrimaryBrush}" />
+                                    </TextBlock>
+                                </StackPanel>
+                            </Grid>
+                            <Grid Margin="0,12,0,0">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <ComboBox Grid.Column="0" MinHeight="34"
+                                          ItemsSource="{Binding Def.Options, Mode=OneWay}"
+                                          SelectedIndex="{Binding SelectedOptionIndex, Mode=TwoWay}"
+                                          IsEnabled="{Binding Supported, Mode=OneWay}">
+                                    <ComboBox.ItemTemplate>
+                                        <DataTemplate>
+                                            <StackPanel Orientation="Horizontal">
+                                                <TextBlock Text="{Binding Display}" FontWeight="SemiBold" />
+                                                <TextBlock Text="  —  " Foreground="{DynamicResource TextFillColorTertiaryBrush}" />
+                                                <TextBlock Text="{Binding Description}" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                                            </StackPanel>
+                                        </DataTemplate>
+                                    </ComboBox.ItemTemplate>
+                                </ComboBox>
+                                <ui:Button Grid.Column="1" Margin="10,0,0,0" Appearance="Primary"
+                                           Icon="{ui:SymbolIcon Checkmark24}" Content="Apply"
+                                           IsEnabled="{Binding Supported, Mode=OneWay}"
+                                           Command="{Binding DataContext.ApplyRowCommand, RelativeSource={RelativeSource AncestorType=Page}}"
+                                           CommandParameter="{Binding}" />
+                            </Grid>
+                        </StackPanel>
+                    </Border>
+                </DataTemplate>
+            </StackPanel.Resources>
+
+            <!-- ============================================================
+                 HERO HEADER
+                 ============================================================ -->
+            <Grid Margin="0,0,0,16">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <StackPanel Grid.Column="0">
+                    <TextBlock Style="{StaticResource EyebrowLabel}" Text="NETWORK · ADAPTER &amp; TCP/IP TUNING" />
+                    <TextBlock Style="{StaticResource HeroDisplay}" Margin="0,6,0,2"
+                               Text="Per-NIC + per-interface + global stack." />
+                    <TextBlock Style="{StaticResource HeroSubtitle}" Margin="0,4,0,0">
+                        <Run Text="Every advanced NIC property your driver exposes, plus TCP-stack tweaks, plus 4 preset profiles. Every change is backed up to a .reg file first." />
+                    </TextBlock>
+                </StackPanel>
+                <ui:Button Grid.Column="1" Icon="{ui:SymbolIcon ArrowSync24}" Appearance="Secondary"
+                           Command="{Binding ReloadCommand}" ToolTip="Re-enumerate adapters" VerticalAlignment="Top" />
+            </Grid>
+
+            <!-- ============================================================
+                 PROFILE CARDS (4 presets)
+                 ============================================================ -->
+            <TextBlock Style="{StaticResource SectionTitle}" Text="One-click profiles" Margin="0,8,0,8" />
+            <TextBlock Style="{StaticResource MutedText}" Margin="0,0,0,12"
+                       Text="Bundled tweaks for common workloads. Applied to the currently selected adapter + global stack." />
+
+            <ItemsControl ItemsSource="{Binding Profiles}">
+                <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate>
+                        <UniformGrid Columns="4" />
+                    </ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                        <Border CornerRadius="{StaticResource CornerRadiusLarge}" Margin="0,0,12,12"
+                                Background="{DynamicResource ControlFillColorDefaultBrush}"
+                                BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}" BorderThickness="1">
+                            <Button Background="Transparent" BorderThickness="0" Padding="18" Cursor="Hand"
+                                    HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch"
+                                    Command="{Binding DataContext.ApplyProfileCommand, RelativeSource={RelativeSource AncestorType=Page}}"
+                                    CommandParameter="{Binding}">
+                                <StackPanel>
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock Style="{StaticResource CardTitle}" Text="{Binding Title}" VerticalAlignment="Center" />
+                                        <TextBlock Grid.Column="1" Text="{Binding Glyph}" FontSize="22" VerticalAlignment="Center" />
+                                    </Grid>
+                                    <TextBlock Style="{StaticResource EyebrowLabel}" Margin="0,4,0,0" Text="{Binding Subtitle}" />
+                                    <TextBlock Style="{StaticResource CaptionText}" Margin="0,10,0,0"
+                                               TextWrapping="Wrap" MinHeight="60" Text="{Binding Description}" />
+                                    <TextBlock Style="{StaticResource EyebrowLabel}" Margin="0,10,0,0"
+                                               Foreground="{DynamicResource AccentTextFillColorPrimaryBrush}"
+                                               Text="Apply to selected →" />
+                                </StackPanel>
+                            </Button>
+                        </Border>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+
+            <!-- ============================================================
+                 ADAPTER SELECTOR + STATUS
+                 ============================================================ -->
+            <TextBlock Style="{StaticResource SectionTitle}" Text="Adapter" Margin="0,16,0,8" />
+
+            <Grid Margin="0,0,0,12">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <ComboBox Grid.Column="0" ItemsSource="{Binding Adapters}"
+                          SelectedItem="{Binding SelectedAdapter, Mode=TwoWay}"
+                          MinHeight="36" Padding="12,4,12,4">
+                    <ComboBox.ItemTemplate>
+                        <DataTemplate>
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Text="{Binding ConnectionName}" FontWeight="SemiBold" />
+                                <TextBlock Text="  ·  " Foreground="{DynamicResource TextFillColorTertiaryBrush}" />
+                                <TextBlock Text="{Binding Subtitle}" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                            </StackPanel>
+                        </DataTemplate>
+                    </ComboBox.ItemTemplate>
+                </ComboBox>
+                <ui:Button Grid.Column="1" Margin="8,0,0,0" Appearance="Secondary"
+                           Icon="{ui:SymbolIcon Save24}" Content="Backup now"
+                           Command="{Binding SnapshotCommand}" />
+                <ui:Button Grid.Column="2" Margin="8,0,0,0" Appearance="Secondary"
+                           Icon="{ui:SymbolIcon ArrowUndo24}" Content="Restore last"
+                           Command="{Binding RestoreBackupCommand}" />
+                <ui:Button Grid.Column="3" Margin="8,0,0,0" Appearance="Primary"
+                           Icon="{ui:SymbolIcon Sparkle24}" Content="Apply all recommended"
+                           Command="{Binding ApplyAllRecommendedCommand}" />
+            </Grid>
+
+            <Border Padding="16,12,16,12" CornerRadius="{StaticResource CornerRadiusSmall}"
+                    Background="{DynamicResource ControlFillColorDefaultBrush}"
+                    BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}" BorderThickness="1"
+                    Visibility="{Binding SelectedAdapter, Converter={StaticResource NotNullToVisibility}}">
+                <StackPanel>
+                    <TextBlock Style="{StaticResource BodyText}" FontWeight="SemiBold"
+                               Text="{Binding SelectedAdapter.Name, Mode=OneWay}" />
+                    <TextBlock Style="{StaticResource CaptionText}" Margin="0,2,0,0">
+                        <Run Text="{Binding SelectedAdapter.Subtitle, Mode=OneWay}" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                        <Run Text="  ·  " Foreground="{DynamicResource TextFillColorTertiaryBrush}" />
+                        <Run Text="{Binding SelectedAdapter.InterfaceGuid, Mode=OneWay}" FontFamily="Consolas" Foreground="{DynamicResource TextFillColorTertiaryBrush}" />
+                    </TextBlock>
+                </StackPanel>
+            </Border>
+
+            <!-- ============================================================
+                 SECTION 1 — ADAPTER ADVANCED (grouped by Subsection: Offloads / Power & Wake / RSS / Buffers / Misc)
+                 ============================================================ -->
+            <TextBlock Style="{StaticResource SectionTitle}" Text="Adapter Advanced properties" Margin="0,24,0,4" />
+            <TextBlock Style="{StaticResource MutedText}" Margin="0,0,0,12"
+                       Text="Per-NIC values under HKLM\SYSTEM\…\Class\{4d36e972-…}. Driver-dependent; unsupported entries are disabled." />
+            <ItemsControl ItemsSource="{Binding AdapterGroups}">
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                        <StackPanel>
+                            <TextBlock Style="{StaticResource EyebrowLabel}"
+                                       Foreground="{DynamicResource AccentTextFillColorPrimaryBrush}"
+                                       Margin="0,12,0,8" Text="{Binding Header}" />
+                            <ItemsControl ItemsSource="{Binding Rows}" ItemTemplate="{StaticResource TweakRowTemplate}" />
+                        </StackPanel>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+
+            <!-- ============================================================
+                 SECTION 2 — PER-INTERFACE TCP
+                 ============================================================ -->
+            <TextBlock Style="{StaticResource SectionTitle}" Text="Per-interface TCP/IP" Margin="0,16,0,4" />
+            <TextBlock Style="{StaticResource MutedText}" Margin="0,0,0,12"
+                       Text="Per-NIC under HKLM\SYSTEM\…\Tcpip\Parameters\Interfaces\{interface-GUID}. Affects only this adapter." />
+            <ItemsControl ItemsSource="{Binding InterfaceGroups}">
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                        <StackPanel>
+                            <TextBlock Style="{StaticResource EyebrowLabel}"
+                                       Foreground="{DynamicResource AccentTextFillColorPrimaryBrush}"
+                                       Margin="0,8,0,8" Text="{Binding Header}" />
+                            <ItemsControl ItemsSource="{Binding Rows}" ItemTemplate="{StaticResource TweakRowTemplate}" />
+                        </StackPanel>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+
+            <!-- ============================================================
+                 SECTION 3 — GLOBAL TCP/IP STACK
+                 ============================================================ -->
+            <TextBlock Style="{StaticResource SectionTitle}" Text="Global TCP/IP stack" Margin="0,16,0,4" />
+            <TextBlock Style="{StaticResource MutedText}" Margin="0,0,0,12"
+                       Text="System-wide. Throttling / TCP defaults / DNS cache / QoS reservation / global offload kill-switches." />
+            <ItemsControl ItemsSource="{Binding GlobalGroups}">
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                        <StackPanel>
+                            <TextBlock Style="{StaticResource EyebrowLabel}"
+                                       Foreground="{DynamicResource AccentTextFillColorPrimaryBrush}"
+                                       Margin="0,12,0,8" Text="{Binding Header}" />
+                            <ItemsControl ItemsSource="{Binding Rows}" ItemTemplate="{StaticResource TweakRowTemplate}" />
+                        </StackPanel>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+
+            <!-- ============================================================
+                 STATUS LINE
+                 ============================================================ -->
+            <Border Margin="0,20,0,0" Padding="16,12,16,12" CornerRadius="{StaticResource CornerRadiusSmall}"
+                    Background="{DynamicResource ControlFillColorDefaultBrush}"
+                    BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}" BorderThickness="1"
+                    Visibility="{Binding StatusMessage, Converter={StaticResource NotNullToVisibility}}">
+                <TextBlock Style="{StaticResource BodyText}" TextWrapping="Wrap" Text="{Binding StatusMessage}" />
+            </Border>
+
+            <TextBlock Style="{StaticResource CaptionText}" Margin="0,12,0,0" TextWrapping="Wrap">
+                <Run Text="Last backup: " Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                <Run Text="{Binding LastBackupPath, FallbackValue='(none yet)', Mode=OneWay}"
+                     FontFamily="Consolas" Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
+            </TextBlock>
+
+        </StackPanel>
+    </ScrollViewer>
+</Page>

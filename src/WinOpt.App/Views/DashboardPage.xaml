@@ -1,0 +1,628 @@
+<Page
+    x:Class="WinOpt.App.Views.DashboardPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+    Title="Dashboard">
+
+    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+        <StackPanel Margin="32,28,32,28" MaxWidth="1280" HorizontalAlignment="Stretch">
+
+            <!-- ============================================================
+                 HERO: greeting + machine name + status pill
+                 ============================================================ -->
+            <Grid Margin="0,0,0,12">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+
+                <StackPanel Grid.Column="0">
+                    <TextBlock Style="{StaticResource EyebrowLabel}" Text="WIN OPT  •  INTELLIGENT POWER PLAN SUITE" />
+                    <TextBlock Style="{StaticResource HeroDisplay}" Margin="0,6,0,2">
+                        <Run Text="{Binding Greeting}" />
+                        <Run Text=", " />
+                        <Run Text="{Binding MachineName}" />
+                    </TextBlock>
+                    <TextBlock Style="{StaticResource HeroSubtitle}" Margin="0,4,0,0">
+                        <Run Text="Adaptive Windows power plans, generated for your specific CPU topology, GPU, and battery profile." />
+                    </TextBlock>
+                </StackPanel>
+
+                <StackPanel Grid.Column="1" VerticalAlignment="Top" Orientation="Horizontal">
+                    <Border Style="{StaticResource Pill}" Margin="0,6,0,0">
+                        <StackPanel Orientation="Horizontal">
+                            <Ellipse Width="8" Height="8" VerticalAlignment="Center" Margin="0,0,8,0">
+                                <Ellipse.Style>
+                                    <Style TargetType="Ellipse">
+                                        <Setter Property="Fill" Value="#F85149" />
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding IsElevated}" Value="True">
+                                                <Setter Property="Fill" Value="#3FB950" />
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </Ellipse.Style>
+                            </Ellipse>
+                            <TextBlock Style="{StaticResource PillText}" Text="{Binding ElevationSummary}" />
+                        </StackPanel>
+                    </Border>
+
+                    <ui:Button Margin="8,6,0,0" Icon="{ui:SymbolIcon ArrowSync24}" Appearance="Secondary"
+                               Command="{Binding ReloadCommand}" ToolTip="Re-analyze hardware + plans" />
+                </StackPanel>
+            </Grid>
+
+            <!-- ============================================================
+                 ONE-CLICK BOOST — the centerpiece action
+                 ============================================================ -->
+            <Border CornerRadius="{StaticResource CornerRadiusLarge}" Padding="28"
+                    Margin="0,16,0,16" Background="{StaticResource HeroSurfaceBrush}"
+                    BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}" BorderThickness="1">
+                <Grid>
+                    <!-- ============ IDLE STATE: not boosting AND no prior result ============ -->
+                    <StackPanel>
+                        <StackPanel.Style>
+                            <Style TargetType="StackPanel">
+                                <Setter Property="Visibility" Value="Collapsed" />
+                                <Style.Triggers>
+                                    <MultiDataTrigger>
+                                        <MultiDataTrigger.Conditions>
+                                            <Condition Binding="{Binding IsBoosting}" Value="False" />
+                                            <Condition Binding="{Binding BoostResult, Converter={StaticResource NotNullToVisibility}}" Value="Collapsed" />
+                                            <Condition Binding="{Binding MaximumResult, Converter={StaticResource NotNullToVisibility}}" Value="Collapsed" />
+                                        </MultiDataTrigger.Conditions>
+                                        <Setter Property="Visibility" Value="Visible" />
+                                    </MultiDataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </StackPanel.Style>
+
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+
+                            <StackPanel Grid.Column="0">
+                                <TextBlock Style="{StaticResource EyebrowLabel}" Text="One-Click Boost" />
+                                <TextBlock Style="{StaticResource HeroDisplay}" FontSize="30" Margin="0,8,0,4"
+                                           Text="Tune this PC to its limit." />
+                                <TextBlock Style="{StaticResource MutedText}" MaxWidth="660" TextWrapping="Wrap"
+                                           Text="WinOpt snapshots your current state, then empirically benchmarks multiple candidate values for the scheduler, system responsiveness, processor boost mode, and min processor state — and picks the winners specific to THIS CPU. Generates a Gaming power plan with the winners baked in. Reversible." />
+                            </StackPanel>
+
+                            <Rectangle Grid.Column="1" Width="56" Height="56" RadiusX="14" RadiusY="14"
+                                       Fill="{StaticResource HeroAccentBrush}" VerticalAlignment="Top" />
+                        </Grid>
+
+                        <!-- What it does — three-step pipeline preview -->
+                        <UniformGrid Columns="3" Margin="0,20,0,0">
+                            <StackPanel Margin="0,0,12,0">
+                                <TextBlock Style="{StaticResource MetricLabel}" Text="STEP 1" />
+                                <TextBlock Style="{StaticResource BodyText}" Margin="0,6,0,0" FontWeight="SemiBold" Text="Snapshot" />
+                                <TextBlock Style="{StaticResource CaptionText}" Margin="0,2,0,0" TextWrapping="Wrap"
+                                           Text="Export every targeted registry key + every existing power plan." />
+                            </StackPanel>
+                            <StackPanel Margin="0,0,12,0">
+                                <TextBlock Style="{StaticResource MetricLabel}" Text="STEP 2" />
+                                <TextBlock Style="{StaticResource BodyText}" Margin="0,6,0,0" FontWeight="SemiBold" Text="Benchmark + Tune" />
+                                <TextBlock Style="{StaticResource CaptionText}" Margin="0,2,0,0" TextWrapping="Wrap"
+                                           Text="Maximum: empirical sweeps of scheduler + 3 power-state knobs (CPU contention probe scores each candidate). Quick: sensible defaults. Plus 9 static gaming tweaks." />
+                            </StackPanel>
+                            <StackPanel>
+                                <TextBlock Style="{StaticResource MetricLabel}" Text="STEP 3" />
+                                <TextBlock Style="{StaticResource BodyText}" Margin="0,6,0,0" FontWeight="SemiBold" Text="Activate" />
+                                <TextBlock Style="{StaticResource CaptionText}" Margin="0,2,0,0" TextWrapping="Wrap"
+                                           Text="Generate Gaming power plan with per-CPU heterogeneous deltas. Activate it." />
+                            </StackPanel>
+                        </UniformGrid>
+
+                        <!-- Advanced-tweaks opt-in -->
+                        <CheckBox Margin="0,20,0,0"
+                                  IsChecked="{Binding IncludeAdvancedTweaks, Mode=TwoWay}"
+                                  Content="Also apply Advanced tweaks (TdrDelay + DisablePagingExecutive — require reboot)" />
+
+                        <!-- Action buttons -->
+                        <StackPanel Orientation="Horizontal" Margin="0,20,0,0">
+                            <ui:Button Appearance="Primary" Padding="20,10,20,10"
+                                       Icon="{ui:SymbolIcon Sparkle24}"
+                                       Content="Maximum Auto-Tune  ·  ~12–15 min"
+                                       Command="{Binding RunMaximumBoostCommand}"
+                                       FontSize="14" FontWeight="SemiBold" />
+                            <ui:Button Margin="12,0,0,0" Appearance="Secondary" Padding="20,10,20,10"
+                                       Icon="{ui:SymbolIcon Play24}"
+                                       Content="Quick Boost  ·  ~30 s"
+                                       Command="{Binding RunQuickBoostCommand}"
+                                       FontSize="14" />
+                            <TextBlock Style="{StaticResource CaptionText}" VerticalAlignment="Center" Margin="20,0,0,0"
+                                       TextWrapping="Wrap" MaxWidth="320"
+                                       Text="★ Maximum is the right pick if you want the absolute best — runs ~110 benchmark samples per tunable to find this CPU's empirical winner. One reboot at the end." />
+                        </StackPanel>
+                    </StackPanel>
+
+                    <!-- ============ RUNNING STATE: live progress ============ -->
+                    <StackPanel Visibility="{Binding IsBoosting, Converter={StaticResource BoolToVisibility}}">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <StackPanel Grid.Column="0">
+                                <TextBlock Style="{StaticResource EyebrowLabel}" Text="One-Click Boost · running" />
+                                <TextBlock Style="{StaticResource HeroDisplay}" FontSize="26" Margin="0,8,0,4"
+                                           Text="{Binding BoostStageTitle, FallbackValue='Working…'}" />
+                                <TextBlock Style="{StaticResource MutedText}" TextWrapping="Wrap" MaxWidth="700"
+                                           Text="{Binding BoostStageDetail}" />
+                                <TextBlock Style="{StaticResource CaptionText}" Margin="0,6,0,0" TextWrapping="Wrap" MaxWidth="700"
+                                           FontFamily="Consolas" Foreground="{DynamicResource AccentTextFillColorPrimaryBrush}"
+                                           Text="{Binding BoostSubdetail}"
+                                           Visibility="{Binding BoostSubdetail, Converter={StaticResource NotNullToVisibility}}" />
+                            </StackPanel>
+                            <StackPanel Grid.Column="1" VerticalAlignment="Top" HorizontalAlignment="Right">
+                                <TextBlock Style="{StaticResource MetricLabel}" Text="ELAPSED" HorizontalAlignment="Right" />
+                                <TextBlock Style="{StaticResource MetricValue}" Margin="0,4,0,0"
+                                           FontFamily="Consolas"
+                                           Text="{Binding BoostElapsedText, FallbackValue='00:00'}" />
+                            </StackPanel>
+                        </Grid>
+
+                        <!-- Progress bar -->
+                        <Grid Margin="0,20,0,0" Height="10">
+                            <Border CornerRadius="5" Background="{DynamicResource ControlFillColorDefaultBrush}"
+                                    BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}" BorderThickness="1" />
+                            <Border CornerRadius="5" HorizontalAlignment="Left"
+                                    Background="{StaticResource HeroAccentBrush}">
+                                <Border.Width>
+                                    <MultiBinding Converter="{StaticResource ProgressToWidth}">
+                                        <Binding Path="BoostOverallFraction" />
+                                        <Binding RelativeSource="{RelativeSource AncestorType=Grid}" Path="ActualWidth" />
+                                    </MultiBinding>
+                                </Border.Width>
+                            </Border>
+                        </Grid>
+
+                        <StackPanel Orientation="Horizontal" Margin="0,16,0,0">
+                            <ui:Button Appearance="Secondary" Padding="16,8,16,8"
+                                       Icon="{ui:SymbolIcon Delete24}"
+                                       Content="Cancel"
+                                       Command="{Binding CancelBoostCommand}" />
+                            <TextBlock Style="{StaticResource CaptionText}" VerticalAlignment="Center" Margin="16,0,0,0"
+                                       Text="Cancel waits for the current step to finish — registry is always left in a consistent state." />
+                        </StackPanel>
+                    </StackPanel>
+
+                    <!-- ============ RESULTS STATE — Quick boost (BoostResult populated, not Maximum) ============ -->
+                    <StackPanel>
+                        <StackPanel.Style>
+                            <Style TargetType="StackPanel">
+                                <Setter Property="Visibility" Value="Collapsed" />
+                                <Style.Triggers>
+                                    <MultiDataTrigger>
+                                        <MultiDataTrigger.Conditions>
+                                            <Condition Binding="{Binding IsBoosting}" Value="False" />
+                                            <Condition Binding="{Binding BoostResult, Converter={StaticResource NotNullToVisibility}}" Value="Visible" />
+                                        </MultiDataTrigger.Conditions>
+                                        <Setter Property="Visibility" Value="Visible" />
+                                    </MultiDataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </StackPanel.Style>
+
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <StackPanel Grid.Column="0">
+                                <TextBlock Style="{StaticResource EyebrowLabel}" Text="Boost complete" />
+                                <TextBlock Style="{StaticResource HeroDisplay}" FontSize="28" Margin="0,8,0,4"
+                                           Text="Optimization applied." />
+                                <TextBlock Style="{StaticResource MutedText}" TextWrapping="Wrap" MaxWidth="700">
+                                    <Run Text="Applied "/>
+                                    <Run Text="{Binding BoostResult.AppliedTweakIds.Count, Mode=OneWay}" FontWeight="SemiBold" Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
+                                    <Run Text=" tweak(s) in "/>
+                                    <Run Text="{Binding BoostResult.TotalDuration, StringFormat='mm\\:ss', Mode=OneWay}" FontWeight="SemiBold" FontFamily="Consolas" Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
+                                    <Run Text=". Power plan: "/>
+                                    <Run Text="{Binding BoostResult.NewPlanName, FallbackValue='—', Mode=OneWay}" FontWeight="SemiBold" Foreground="{DynamicResource AccentTextFillColorPrimaryBrush}" />
+                                    <Run Text="."/>
+                                </TextBlock>
+                            </StackPanel>
+                            <ui:SymbolIcon Grid.Column="1" Symbol="Checkmark24" FontSize="48"
+                                           Foreground="#3FB950" VerticalAlignment="Top" />
+                        </Grid>
+
+                        <!-- Scheduler winner (Deep mode) -->
+                        <Border Margin="0,16,0,0" Padding="16,12,16,12" CornerRadius="{StaticResource CornerRadiusSmall}"
+                                Background="{DynamicResource ControlFillColorDefaultBrush}"
+                                BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}" BorderThickness="1"
+                                Visibility="{Binding BoostResult.PrioritySeparationWinnerDescription, Converter={StaticResource NotNullToVisibility}}">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <ui:SymbolIcon Grid.Column="0" Symbol="Sparkle24" FontSize="22"
+                                               Foreground="{DynamicResource AccentTextFillColorPrimaryBrush}"
+                                               VerticalAlignment="Center" Margin="0,0,12,0" />
+                                <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                    <TextBlock Style="{StaticResource MetricLabel}" Text="SCHEDULER WINNER (50-ROUND HEAVY TEST)" />
+                                    <TextBlock Style="{StaticResource BodyText}" Margin="0,4,0,0">
+                                        <Run Text="Win32PrioritySeparation = "/>
+                                        <Run Text="{Binding BoostResult.PrioritySeparationWinnerDescription, Mode=OneWay}"
+                                             FontFamily="Consolas" FontWeight="SemiBold" Foreground="{DynamicResource AccentTextFillColorPrimaryBrush}" />
+                                    </TextBlock>
+                                </StackPanel>
+                                <StackPanel Grid.Column="2" VerticalAlignment="Center">
+                                    <TextBlock Style="{StaticResource MetricLabel}" HorizontalAlignment="Right" Text="VS WORST" />
+                                    <TextBlock Style="{StaticResource MetricValue}" HorizontalAlignment="Right" Margin="0,2,0,0"
+                                               Foreground="#3FB950">
+                                        <Run Text="+"/>
+                                        <Run Text="{Binding BoostResult.PrioritySeparationGainPct, StringFormat='{}{0:0.0}', Mode=OneWay}" />
+                                        <Run Text="%"/>
+                                    </TextBlock>
+                                </StackPanel>
+                            </Grid>
+                        </Border>
+
+                        <!-- Reboot warning -->
+                        <Border Margin="0,12,0,0" Padding="16,12,16,12" CornerRadius="{StaticResource CornerRadiusSmall}"
+                                Background="#3A2E1B" BorderBrush="#D29922" BorderThickness="1"
+                                Visibility="{Binding BoostResult.RebootRequired, Converter={StaticResource BoolToVisibility}}">
+                            <StackPanel Orientation="Horizontal">
+                                <ui:SymbolIcon Symbol="ArrowSync24" FontSize="20" Foreground="#D29922" VerticalAlignment="Center" Margin="0,0,12,0" />
+                                <TextBlock Style="{StaticResource BodyText}" VerticalAlignment="Center"
+                                           Text="Reboot required — some applied tweaks (TdrDelay / DisablePagingExecutive) only take effect after the next restart." />
+                            </StackPanel>
+                        </Border>
+
+                        <!-- Error / partial-failure pill -->
+                        <Border Margin="0,12,0,0" Padding="16,12,16,12" CornerRadius="{StaticResource CornerRadiusSmall}"
+                                Background="#3D1F22" BorderBrush="#F85149" BorderThickness="1"
+                                Visibility="{Binding BoostError, Converter={StaticResource NotNullToVisibility}}">
+                            <TextBlock Style="{StaticResource BodyText}" TextWrapping="Wrap"
+                                       Text="{Binding BoostError}" />
+                        </Border>
+
+                        <!-- Backup paths (small, mono) -->
+                        <StackPanel Margin="0,16,0,0">
+                            <TextBlock Style="{StaticResource MetricLabel}" Text="ROLLBACK ARTIFACTS" />
+                            <TextBlock Style="{StaticResource CaptionText}" Margin="0,4,0,0" TextWrapping="Wrap">
+                                <Run Text="Gaming reg backup: " Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                                <Run Text="{Binding BoostResult.GamingBackupPath, FallbackValue='—', Mode=OneWay}"
+                                     FontFamily="Consolas" Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
+                            </TextBlock>
+                            <TextBlock Style="{StaticResource CaptionText}" Margin="0,2,0,0" TextWrapping="Wrap">
+                                <Run Text="Power plan backups: " Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                                <Run Text="{Binding BoostResult.PowerPlanBackupFolder, FallbackValue='—', Mode=OneWay}"
+                                     FontFamily="Consolas" Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
+                            </TextBlock>
+                        </StackPanel>
+
+                        <!-- Action buttons -->
+                        <StackPanel Orientation="Horizontal" Margin="0,20,0,0">
+                            <ui:Button Appearance="Secondary" Padding="20,10,20,10"
+                                       Icon="{ui:SymbolIcon ArrowUndo24}"
+                                       Content="Undo this boost"
+                                       Command="{Binding UndoBoostCommand}" />
+                            <ui:Button Margin="12,0,0,0" Appearance="Primary" Padding="20,10,20,10"
+                                       Icon="{ui:SymbolIcon Sparkle24}"
+                                       Content="Run Maximum Auto-Tune"
+                                       Command="{Binding RunMaximumBoostCommand}" />
+                        </StackPanel>
+                    </StackPanel>
+
+                    <!-- ============ RESULTS STATE — Maximum Auto-Tune (MaximumResult populated) ============ -->
+                    <StackPanel>
+                        <StackPanel.Style>
+                            <Style TargetType="StackPanel">
+                                <Setter Property="Visibility" Value="Collapsed" />
+                                <Style.Triggers>
+                                    <MultiDataTrigger>
+                                        <MultiDataTrigger.Conditions>
+                                            <Condition Binding="{Binding IsBoosting}" Value="False" />
+                                            <Condition Binding="{Binding MaximumResult, Converter={StaticResource NotNullToVisibility}}" Value="Visible" />
+                                        </MultiDataTrigger.Conditions>
+                                        <Setter Property="Visibility" Value="Visible" />
+                                    </MultiDataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </StackPanel.Style>
+
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <StackPanel Grid.Column="0">
+                                <TextBlock Style="{StaticResource EyebrowLabel}" Text="Maximum Auto-Tune complete" />
+                                <TextBlock Style="{StaticResource HeroDisplay}" FontSize="28" Margin="0,8,0,4"
+                                           Text="Empirical winners applied." />
+                                <TextBlock Style="{StaticResource MutedText}" TextWrapping="Wrap" MaxWidth="720">
+                                    <Run Text="Tuned "/>
+                                    <Run Text="{Binding MaximumResult.AppliedIds.Count, Mode=OneWay}" FontWeight="SemiBold" Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
+                                    <Run Text=" setting(s) in "/>
+                                    <Run Text="{Binding MaximumResult.TotalDuration, StringFormat='mm\\:ss', Mode=OneWay}" FontWeight="SemiBold" FontFamily="Consolas" Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
+                                    <Run Text=". Power plan: "/>
+                                    <Run Text="{Binding MaximumResult.NewPlanName, FallbackValue='—', Mode=OneWay}" FontWeight="SemiBold" Foreground="{DynamicResource AccentTextFillColorPrimaryBrush}" />
+                                    <Run Text="."/>
+                                </TextBlock>
+                            </StackPanel>
+                            <ui:SymbolIcon Grid.Column="1" Symbol="Checkmark24" FontSize="48"
+                                           Foreground="#3FB950" VerticalAlignment="Top" />
+                        </Grid>
+
+                        <!-- Scheduler winner -->
+                        <Border Margin="0,16,0,0" Padding="16,12,16,12" CornerRadius="{StaticResource CornerRadiusSmall}"
+                                Background="{DynamicResource ControlFillColorDefaultBrush}"
+                                BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}" BorderThickness="1"
+                                Visibility="{Binding MaximumResult.PrioritySeparationWinnerDescription, Converter={StaticResource NotNullToVisibility}}">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <ui:SymbolIcon Grid.Column="0" Symbol="Sparkle24" FontSize="22"
+                                               Foreground="{DynamicResource AccentTextFillColorPrimaryBrush}"
+                                               VerticalAlignment="Center" Margin="0,0,12,0" />
+                                <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                    <TextBlock Style="{StaticResource MetricLabel}" Text="SCHEDULER WINNER (50-ROUND HEAVY TEST)" />
+                                    <TextBlock Style="{StaticResource BodyText}" Margin="0,4,0,0">
+                                        <Run Text="Win32PrioritySeparation = "/>
+                                        <Run Text="{Binding MaximumResult.PrioritySeparationWinnerDescription, Mode=OneWay}"
+                                             FontFamily="Consolas" FontWeight="SemiBold" Foreground="{DynamicResource AccentTextFillColorPrimaryBrush}" />
+                                    </TextBlock>
+                                </StackPanel>
+                                <StackPanel Grid.Column="2" VerticalAlignment="Center">
+                                    <TextBlock Style="{StaticResource MetricLabel}" HorizontalAlignment="Right" Text="VS WORST" />
+                                    <TextBlock Style="{StaticResource MetricValue}" HorizontalAlignment="Right" Margin="0,2,0,0"
+                                               Foreground="#3FB950">
+                                        <Run Text="+"/>
+                                        <Run Text="{Binding MaximumResult.PrioritySeparationGainPct, StringFormat='{}{0:0.0}', Mode=OneWay}" />
+                                        <Run Text="%"/>
+                                    </TextBlock>
+                                </StackPanel>
+                            </Grid>
+                        </Border>
+
+                        <!-- Tunable sweep winners list -->
+                        <ItemsControl Margin="0,12,0,0" ItemsSource="{Binding MaximumResult.TunableSweeps}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Border Margin="0,0,0,8" Padding="16,12,16,12" CornerRadius="{StaticResource CornerRadiusSmall}"
+                                            Background="{DynamicResource ControlFillColorDefaultBrush}"
+                                            BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}" BorderThickness="1">
+                                        <Grid>
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="Auto" />
+                                                <ColumnDefinition Width="*" />
+                                                <ColumnDefinition Width="Auto" />
+                                            </Grid.ColumnDefinitions>
+                                            <ui:SymbolIcon Grid.Column="0" Symbol="Checkmark24" FontSize="20"
+                                                           Foreground="#3FB950" VerticalAlignment="Center" Margin="0,0,12,0" />
+                                            <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                                <TextBlock Style="{StaticResource MetricLabel}" Text="{Binding TunableTitle, Mode=OneWay}" />
+                                                <TextBlock Style="{StaticResource BodyText}" Margin="0,2,0,0">
+                                                    <Run Text="Winner: "/>
+                                                    <Run Text="{Binding WinnerDisplay, Mode=OneWay}"
+                                                         FontFamily="Consolas" FontWeight="SemiBold"
+                                                         Foreground="{DynamicResource AccentTextFillColorPrimaryBrush}" />
+                                                    <Run Text="  ·  trimmed mean "/>
+                                                    <Run Text="{Binding WinnerTrimmedMean, StringFormat='{}{0:0.##}', Mode=OneWay}"
+                                                         FontFamily="Consolas" Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
+                                                    <Run Text=" Mops/s"/>
+                                                </TextBlock>
+                                            </StackPanel>
+                                            <StackPanel Grid.Column="2" VerticalAlignment="Center">
+                                                <TextBlock Style="{StaticResource MetricLabel}" HorizontalAlignment="Right" Text="VS WORST" />
+                                                <TextBlock Style="{StaticResource MetricValue}" HorizontalAlignment="Right"
+                                                           FontSize="18" Margin="0,2,0,0" Foreground="#3FB950">
+                                                    <Run Text="+"/>
+                                                    <Run Text="{Binding GainPctOverWorst, StringFormat='{}{0:0.0}', Mode=OneWay}" />
+                                                    <Run Text="%"/>
+                                                </TextBlock>
+                                            </StackPanel>
+                                        </Grid>
+                                    </Border>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+
+                        <!-- Reboot warning (Maximum always sets RebootRequired if any reboot-only tweak applied) -->
+                        <Border Margin="0,8,0,0" Padding="16,12,16,12" CornerRadius="{StaticResource CornerRadiusSmall}"
+                                Background="#3A2E1B" BorderBrush="#D29922" BorderThickness="1"
+                                Visibility="{Binding MaximumResult.RebootRequired, Converter={StaticResource BoolToVisibility}}">
+                            <StackPanel Orientation="Horizontal">
+                                <ui:SymbolIcon Symbol="ArrowSync24" FontSize="20" Foreground="#D29922" VerticalAlignment="Center" Margin="0,0,12,0" />
+                                <TextBlock Style="{StaticResource BodyText}" VerticalAlignment="Center" TextWrapping="Wrap"
+                                           Text="Reboot required to commit TdrDelay + DisablePagingExecutive. WinOpt prompted you to reboot when the tune finished — if you declined, do it manually now or at your next normal restart." />
+                            </StackPanel>
+                        </Border>
+
+                        <!-- Error pill -->
+                        <Border Margin="0,8,0,0" Padding="16,12,16,12" CornerRadius="{StaticResource CornerRadiusSmall}"
+                                Background="#3D1F22" BorderBrush="#F85149" BorderThickness="1"
+                                Visibility="{Binding BoostError, Converter={StaticResource NotNullToVisibility}}">
+                            <TextBlock Style="{StaticResource BodyText}" TextWrapping="Wrap"
+                                       Text="{Binding BoostError}" />
+                        </Border>
+
+                        <!-- Backup paths -->
+                        <StackPanel Margin="0,16,0,0">
+                            <TextBlock Style="{StaticResource MetricLabel}" Text="ROLLBACK ARTIFACTS" />
+                            <TextBlock Style="{StaticResource CaptionText}" Margin="0,4,0,0" TextWrapping="Wrap">
+                                <Run Text="Gaming reg backup: " Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                                <Run Text="{Binding MaximumResult.GamingBackupPath, FallbackValue='—', Mode=OneWay}"
+                                     FontFamily="Consolas" Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
+                            </TextBlock>
+                            <TextBlock Style="{StaticResource CaptionText}" Margin="0,2,0,0" TextWrapping="Wrap">
+                                <Run Text="Power plan backups: " Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                                <Run Text="{Binding MaximumResult.PowerPlanBackupFolder, FallbackValue='—', Mode=OneWay}"
+                                     FontFamily="Consolas" Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
+                            </TextBlock>
+                        </StackPanel>
+
+                        <!-- Action buttons -->
+                        <StackPanel Orientation="Horizontal" Margin="0,20,0,0">
+                            <ui:Button Appearance="Secondary" Padding="20,10,20,10"
+                                       Icon="{ui:SymbolIcon ArrowUndo24}"
+                                       Content="Undo this auto-tune"
+                                       Command="{Binding UndoMaximumCommand}" />
+                            <ui:Button Margin="12,0,0,0" Appearance="Primary" Padding="20,10,20,10"
+                                       Icon="{ui:SymbolIcon Sparkle24}"
+                                       Content="Run Maximum Auto-Tune again"
+                                       Command="{Binding RunMaximumBoostCommand}" />
+                        </StackPanel>
+                    </StackPanel>
+                </Grid>
+            </Border>
+
+            <!-- ============================================================
+                 ACTIVE PLAN HERO CARD (gradient surface)
+                 ============================================================ -->
+            <Border CornerRadius="{StaticResource CornerRadiusLarge}" Padding="28"
+                    Margin="0,16,0,16" Background="{StaticResource HeroSurfaceBrush}"
+                    BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}" BorderThickness="1">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+
+                    <StackPanel Grid.Column="0">
+                        <TextBlock Style="{StaticResource EyebrowLabel}" Text="Active Power Plan" />
+                        <TextBlock Style="{StaticResource HeroDisplay}" Margin="0,8,0,4" FontSize="28"
+                                   Text="{Binding ActivePlan.Name, FallbackValue='Loading…'}" />
+                        <TextBlock Style="{StaticResource MutedText}"
+                                   Text="{Binding ActivePlan.Description, FallbackValue=''}"
+                                   Visibility="{Binding ActivePlan.Description, Converter={StaticResource NotNullToVisibility}}" />
+
+                        <StackPanel Orientation="Horizontal" Margin="0,16,0,0">
+                            <Border Style="{StaticResource Pill}">
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock Style="{StaticResource PillText}" Foreground="{DynamicResource AccentTextFillColorPrimaryBrush}" Text="{Binding PlanCount}" />
+                                    <TextBlock Style="{StaticResource PillText}" Text="  schemes" />
+                                </StackPanel>
+                            </Border>
+                            <Border Style="{StaticResource Pill}" Margin="8,0,0,0">
+                                <TextBlock Style="{StaticResource PillText}" Text="{Binding PowerStateSummary}" />
+                            </Border>
+                        </StackPanel>
+                    </StackPanel>
+
+                    <Rectangle Grid.Column="1" Width="64" Height="64" RadiusX="16" RadiusY="16"
+                               Fill="{StaticResource HeroAccentBrush}" VerticalAlignment="Top" />
+                </Grid>
+            </Border>
+
+            <!-- ============================================================
+                 SYSTEM SUMMARY METRICS (4 column grid)
+                 ============================================================ -->
+            <TextBlock Style="{StaticResource SectionTitle}" Text="System summary" Margin="0,8,0,12" />
+
+            <UniformGrid Columns="4" Margin="0,0,0,8">
+                <ui:Card Margin="0,0,12,0" Padding="18">
+                    <StackPanel>
+                        <TextBlock Style="{StaticResource MetricLabel}" Text="CPU" />
+                        <TextBlock Style="{StaticResource BodyText}" Margin="0,8,0,0" Text="{Binding CpuSummary}" />
+                    </StackPanel>
+                </ui:Card>
+                <ui:Card Margin="0,0,12,0" Padding="18">
+                    <StackPanel>
+                        <TextBlock Style="{StaticResource MetricLabel}" Text="GPU" />
+                        <TextBlock Style="{StaticResource BodyText}" Margin="0,8,0,0" Text="{Binding GpuSummary}" />
+                    </StackPanel>
+                </ui:Card>
+                <ui:Card Margin="0,0,12,0" Padding="18">
+                    <StackPanel>
+                        <TextBlock Style="{StaticResource MetricLabel}" Text="Memory" />
+                        <TextBlock Style="{StaticResource BodyText}" Margin="0,8,0,0" Text="{Binding RamSummary}" />
+                    </StackPanel>
+                </ui:Card>
+                <ui:Card Padding="18">
+                    <StackPanel>
+                        <TextBlock Style="{StaticResource MetricLabel}" Text="Storage" />
+                        <TextBlock Style="{StaticResource BodyText}" Margin="0,8,0,0" Text="{Binding StorageSummary}" />
+                    </StackPanel>
+                </ui:Card>
+            </UniformGrid>
+
+            <UniformGrid Columns="2" Margin="0,0,0,8">
+                <ui:Card Margin="0,0,12,0" Padding="18">
+                    <StackPanel>
+                        <TextBlock Style="{StaticResource MetricLabel}" Text="Operating system" />
+                        <TextBlock Style="{StaticResource BodyText}" Margin="0,8,0,0" Text="{Binding OsSummary}" />
+                    </StackPanel>
+                </ui:Card>
+                <ui:Card Padding="18">
+                    <StackPanel>
+                        <TextBlock Style="{StaticResource MetricLabel}" Text="Power source" />
+                        <TextBlock Style="{StaticResource BodyText}" Margin="0,8,0,0" Text="{Binding PowerStateSummary}" />
+                    </StackPanel>
+                </ui:Card>
+            </UniformGrid>
+
+            <!-- ============================================================
+                 QUICK INTENTS — one-click apply
+                 ============================================================ -->
+            <Grid Margin="0,24,0,12">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <StackPanel Grid.Column="0">
+                    <TextBlock Style="{StaticResource SectionTitle}" Text="Quick optimization" />
+                    <TextBlock Style="{StaticResource MutedText}" Margin="0,4,0,0"
+                               Text="One click: snapshot existing plans, generate, tune, activate. Reversible from the Backups page." />
+                </StackPanel>
+                <ui:ProgressRing Grid.Column="1" IsIndeterminate="True" Width="22" Height="22"
+                                 Visibility="{Binding IsApplying, Converter={StaticResource BoolToVisibility}}" />
+            </Grid>
+
+            <ItemsControl ItemsSource="{Binding QuickIntents}">
+                <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate>
+                        <UniformGrid Columns="3" />
+                    </ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                        <Border CornerRadius="{StaticResource CornerRadiusLarge}" Margin="0,0,12,12"
+                                Background="{DynamicResource ControlFillColorDefaultBrush}"
+                                BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}" BorderThickness="1">
+                            <Button Background="Transparent" BorderThickness="0" Padding="20" Cursor="Hand"
+                                    HorizontalContentAlignment="Stretch"
+                                    Command="{Binding DataContext.QuickApplyCommand, RelativeSource={RelativeSource AncestorType=Page}}"
+                                    CommandParameter="{Binding}"
+                                    IsEnabled="{Binding DataContext.IsApplying, RelativeSource={RelativeSource AncestorType=Page}, Converter={StaticResource InverseBool}}">
+                                <StackPanel>
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock Style="{StaticResource CardTitle}" Text="{Binding Title}" VerticalAlignment="Center" />
+                                        <TextBlock Grid.Column="1" Text="{Binding Glyph}" FontSize="22" VerticalAlignment="Center" />
+                                    </Grid>
+                                    <TextBlock Style="{StaticResource MutedText}" Margin="0,8,0,0" Text="{Binding Description}" />
+                                    <StackPanel Orientation="Horizontal" Margin="0,12,0,0">
+                                        <TextBlock Style="{StaticResource EyebrowLabel}" Text="One-click apply →" />
+                                    </StackPanel>
+                                </StackPanel>
+                            </Button>
+                        </Border>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+
+            <!-- ============================================================
+                 STATUS LINE
+                 ============================================================ -->
+            <TextBlock Style="{StaticResource CaptionText}" Margin="0,16,0,0"
+                       Text="{Binding Status}" Visibility="{Binding Status, Converter={StaticResource NotNullToVisibility}}" />
+
+        </StackPanel>
+    </ScrollViewer>
+</Page>

@@ -1,0 +1,50 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net8.0-windows10.0.17763.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <LangVersion>latest</LangVersion>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <RootNamespace>WinOpt.App</RootNamespace>
+    <AssemblyName>WinOpt.Presentation</AssemblyName>
+  </PropertyGroup>
+
+  <!--
+    Deliberately UseWPF=false: view models depend on no WPF types directly (dialogs are abstracted
+    behind IDialogService). This keeps WPF's XAML markup-compilation temp build from running on this
+    project, which would re-emit CommunityToolkit.Mvvm source-generator output and cause duplicate
+    type errors. See docs/ARCHITECTURE.md for the full explanation.
+  -->
+
+  <ItemGroup>
+    <!--
+      Pinned to 8.2.2 deliberately. 8.3.x packages ship both a roslyn4.0 and a roslyn4.3 build of the
+      source generator and (on this SDK) both get loaded as analyzers, so [ObservableProperty] /
+      [RelayCommand] generation runs twice and produces CS0102 / CS0111 / CS0756 duplicates.
+    -->
+    <PackageReference Include="CommunityToolkit.Mvvm" Version="8.2.2" />
+    <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" Version="8.0.1" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\WinOpt.Core\WinOpt.Core.csproj" />
+    <ProjectReference Include="..\WinOpt.Infrastructure\WinOpt.Infrastructure.csproj" />
+    <ProjectReference Include="..\WinOpt.Benchmarks\WinOpt.Benchmarks.csproj" />
+    <ProjectReference Include="..\WinOpt.Monitoring\WinOpt.Monitoring.csproj" />
+    <ProjectReference Include="..\WinOpt.Gaming\WinOpt.Gaming.csproj" />
+  </ItemGroup>
+
+  <!--
+    CommunityToolkit.Mvvm ships analyzers for both Roslyn 4.0 and Roslyn 4.3 in the same NuGet package
+    under analyzers/dotnet/roslyn4.0/ and analyzers/dotnet/roslyn4.3/. Its build targets file is meant
+    to pick only one — but on this SDK, both get added to the @(Analyzer) item group and the source
+    generator runs twice, emitting two virtual copies of the .g.cs files and producing CS0102/CS0111
+    duplicate-definition errors. The workaround is to remove the older roslyn4.0 analyzer manually.
+  -->
+  <Target Name="RemoveDuplicateMvvmAnalyzer" BeforeTargets="CoreCompile">
+    <ItemGroup>
+      <Analyzer Remove="@(Analyzer)" Condition="$([System.String]::Copy('%(Analyzer.FullPath)').Replace('\','/').Contains('/roslyn4.0/'))" />
+    </ItemGroup>
+  </Target>
+
+</Project>

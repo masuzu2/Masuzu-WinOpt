@@ -1,0 +1,275 @@
+<Page
+    x:Class="WinOpt.App.Views.MonitoringPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+    xmlns:ctl="clr-namespace:WinOpt.App.Controls"
+    Title="Monitor">
+
+    <ScrollViewer VerticalScrollBarVisibility="Auto">
+        <StackPanel Margin="32,28,32,28" MaxWidth="1480" HorizontalAlignment="Stretch">
+
+            <!-- HERO HEADER -->
+            <Grid Margin="0,0,0,16">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <StackPanel Grid.Column="0">
+                    <TextBlock Style="{StaticResource EyebrowLabel}" Text="LIVE MONITOR" />
+                    <TextBlock Style="{StaticResource HeroDisplay}" Margin="0,6,0,4" Text="Watch the system, live" />
+                    <TextBlock Style="{StaticResource HeroSubtitle}"
+                               Text="Updates twice per second. CPU/RAM/disk via Windows performance counters; temperatures, clocks, and power via LibreHardwareMonitor; scheduler-jitter probe runs every tick." />
+                </StackPanel>
+                <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Top">
+                    <Border Style="{StaticResource Pill}">
+                        <StackPanel Orientation="Horizontal">
+                            <Ellipse Width="8" Height="8" VerticalAlignment="Center" Margin="0,0,8,0">
+                                <Ellipse.Style>
+                                    <Style TargetType="Ellipse">
+                                        <Setter Property="Fill" Value="#7D8590" />
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding IsSensorsAvailable}" Value="True">
+                                                <Setter Property="Fill" Value="#3FB950" />
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </Ellipse.Style>
+                            </Ellipse>
+                            <TextBlock Style="{StaticResource PillText}">
+                                <Run Text="Sensors:" />
+                                <Run Text="{Binding IsSensorsAvailable, Mode=OneWay}" FontWeight="SemiBold" />
+                            </TextBlock>
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+            </Grid>
+
+            <!-- TOP HEADLINE STRIP -->
+            <UniformGrid Columns="6" Margin="0,0,0,16">
+                <Border Style="{StaticResource Pill}" Padding="14,10" Margin="0,0,8,0">
+                    <StackPanel>
+                        <TextBlock Style="{StaticResource MetricLabel}" Text="CPU" />
+                        <TextBlock Style="{StaticResource MetricValue}" FontSize="18" Margin="0,2,0,0"
+                                   Text="{Binding Latest.CpuPercent, StringFormat='{}{0:0.0}%', FallbackValue='—'}" />
+                    </StackPanel>
+                </Border>
+                <Border Style="{StaticResource Pill}" Padding="14,10" Margin="0,0,8,0">
+                    <StackPanel>
+                        <TextBlock Style="{StaticResource MetricLabel}" Text="CPU Temp" />
+                        <TextBlock Style="{StaticResource MetricValue}" FontSize="18" Margin="0,2,0,0"
+                                   Text="{Binding Latest.CpuTempC, StringFormat='{}{0:0.0} °C', FallbackValue='n/a'}" />
+                    </StackPanel>
+                </Border>
+                <Border Style="{StaticResource Pill}" Padding="14,10" Margin="0,0,8,0">
+                    <StackPanel>
+                        <TextBlock Style="{StaticResource MetricLabel}" Text="GPU" />
+                        <TextBlock Style="{StaticResource MetricValue}" FontSize="18" Margin="0,2,0,0"
+                                   Text="{Binding Latest.GpuPercent, StringFormat='{}{0:0.0}%', FallbackValue='n/a'}" />
+                    </StackPanel>
+                </Border>
+                <Border Style="{StaticResource Pill}" Padding="14,10" Margin="0,0,8,0">
+                    <StackPanel>
+                        <TextBlock Style="{StaticResource MetricLabel}" Text="GPU Temp" />
+                        <TextBlock Style="{StaticResource MetricValue}" FontSize="18" Margin="0,2,0,0"
+                                   Text="{Binding Latest.GpuTempC, StringFormat='{}{0:0.0} °C', FallbackValue='n/a'}" />
+                    </StackPanel>
+                </Border>
+                <Border Style="{StaticResource Pill}" Padding="14,10" Margin="0,0,8,0">
+                    <StackPanel>
+                        <TextBlock Style="{StaticResource MetricLabel}" Text="RAM" />
+                        <TextBlock Style="{StaticResource MetricValue}" FontSize="18" Margin="0,2,0,0"
+                                   Text="{Binding Latest.RamPercent, StringFormat='{}{0:0.0}%', FallbackValue='—'}" />
+                    </StackPanel>
+                </Border>
+                <Border Style="{StaticResource Pill}" Padding="14,10">
+                    <StackPanel>
+                        <TextBlock Style="{StaticResource MetricLabel}" Text="Sched. jitter" />
+                        <TextBlock Style="{StaticResource MetricValue}" FontSize="18" Margin="0,2,0,0"
+                                   Text="{Binding Latest.SchedulerJitterUs, StringFormat='{}{0:0} µs', FallbackValue='—'}" />
+                    </StackPanel>
+                </Border>
+            </UniformGrid>
+
+            <!-- BIG CHART CARDS (3 columns × 2 rows) -->
+            <UniformGrid Columns="3" Rows="2">
+                <!-- CPU LOAD -->
+                <Border CornerRadius="{StaticResource CornerRadiusLarge}" Margin="0,0,12,12" Padding="0"
+                        Background="{DynamicResource ControlFillColorDefaultBrush}"
+                        BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}" BorderThickness="1">
+                    <Grid>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="*" />
+                        </Grid.RowDefinitions>
+                        <StackPanel Grid.Row="0" Margin="18,16,18,4">
+                            <TextBlock Style="{StaticResource EyebrowLabel}" Text="CPU LOAD" />
+                            <TextBlock Style="{StaticResource MetricValue}" Margin="0,4,0,0"
+                                       Text="{Binding Latest.CpuPercent, StringFormat='{}{0:0.0}%', FallbackValue='0%'}" />
+                        </StackPanel>
+                        <ctl:Sparkline Grid.Row="1" Margin="6,8,6,8" MinHeight="80"
+                                       Values="{Binding CpuHistory}"
+                                       Stroke="#5B8DEF" Fill="#205B8DEF"
+                                       MinY="0" MaxY="100" />
+                    </Grid>
+                </Border>
+
+                <!-- CPU TEMPERATURE -->
+                <Border CornerRadius="{StaticResource CornerRadiusLarge}" Margin="0,0,12,12" Padding="0"
+                        Background="{DynamicResource ControlFillColorDefaultBrush}"
+                        BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}" BorderThickness="1">
+                    <Grid>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="*" />
+                        </Grid.RowDefinitions>
+                        <StackPanel Grid.Row="0" Margin="18,16,18,4">
+                            <TextBlock Style="{StaticResource EyebrowLabel}" Text="CPU TEMPERATURE" />
+                            <TextBlock Style="{StaticResource MetricValue}" Margin="0,4,0,0"
+                                       Text="{Binding Latest.CpuTempC, StringFormat='{}{0:0.0} °C', FallbackValue='—'}" />
+                        </StackPanel>
+                        <ctl:Sparkline Grid.Row="1" Margin="6,8,6,8" MinHeight="80"
+                                       Values="{Binding CpuTempHistory}"
+                                       Stroke="#F85149" Fill="#22F85149" />
+                    </Grid>
+                </Border>
+
+                <!-- SCHEDULER JITTER -->
+                <Border CornerRadius="{StaticResource CornerRadiusLarge}" Margin="0,0,0,12" Padding="0"
+                        Background="{DynamicResource ControlFillColorDefaultBrush}"
+                        BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}" BorderThickness="1">
+                    <Grid>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="*" />
+                        </Grid.RowDefinitions>
+                        <StackPanel Grid.Row="0" Margin="18,16,18,4">
+                            <TextBlock Style="{StaticResource EyebrowLabel}" Text="SCHEDULER JITTER" />
+                            <TextBlock Style="{StaticResource MetricValue}" Margin="0,4,0,0"
+                                       Text="{Binding Latest.SchedulerJitterUs, StringFormat='{}{0:0} µs', FallbackValue='—'}" />
+                            <TextBlock Style="{StaticResource CaptionText}" Text="Lower is better; reflects timer resolution + scheduler quantum" />
+                        </StackPanel>
+                        <ctl:Sparkline Grid.Row="1" Margin="6,8,6,8" MinHeight="80"
+                                       Values="{Binding JitterHistory}"
+                                       Stroke="#D29922" Fill="#22D29922"
+                                       MinY="0" />
+                    </Grid>
+                </Border>
+
+                <!-- GPU LOAD -->
+                <Border CornerRadius="{StaticResource CornerRadiusLarge}" Margin="0,0,12,0" Padding="0"
+                        Background="{DynamicResource ControlFillColorDefaultBrush}"
+                        BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}" BorderThickness="1">
+                    <Grid>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="*" />
+                        </Grid.RowDefinitions>
+                        <StackPanel Grid.Row="0" Margin="18,16,18,4">
+                            <TextBlock Style="{StaticResource EyebrowLabel}" Text="GPU LOAD" />
+                            <TextBlock Style="{StaticResource MetricValue}" Margin="0,4,0,0"
+                                       Text="{Binding Latest.GpuPercent, StringFormat='{}{0:0.0}%', FallbackValue='n/a'}" />
+                        </StackPanel>
+                        <ctl:Sparkline Grid.Row="1" Margin="6,8,6,8" MinHeight="80"
+                                       Values="{Binding GpuHistory}"
+                                       Stroke="#8763E7" Fill="#228763E7"
+                                       MinY="0" MaxY="100" />
+                    </Grid>
+                </Border>
+
+                <!-- GPU TEMPERATURE -->
+                <Border CornerRadius="{StaticResource CornerRadiusLarge}" Margin="0,0,12,0" Padding="0"
+                        Background="{DynamicResource ControlFillColorDefaultBrush}"
+                        BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}" BorderThickness="1">
+                    <Grid>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="*" />
+                        </Grid.RowDefinitions>
+                        <StackPanel Grid.Row="0" Margin="18,16,18,4">
+                            <TextBlock Style="{StaticResource EyebrowLabel}" Text="GPU TEMPERATURE" />
+                            <TextBlock Style="{StaticResource MetricValue}" Margin="0,4,0,0"
+                                       Text="{Binding Latest.GpuTempC, StringFormat='{}{0:0.0} °C', FallbackValue='—'}" />
+                        </StackPanel>
+                        <ctl:Sparkline Grid.Row="1" Margin="6,8,6,8" MinHeight="80"
+                                       Values="{Binding GpuTempHistory}"
+                                       Stroke="#F85149" Fill="#22F85149" />
+                    </Grid>
+                </Border>
+
+                <!-- RAM -->
+                <Border CornerRadius="{StaticResource CornerRadiusLarge}" Padding="0"
+                        Background="{DynamicResource ControlFillColorDefaultBrush}"
+                        BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}" BorderThickness="1">
+                    <Grid>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="*" />
+                        </Grid.RowDefinitions>
+                        <StackPanel Grid.Row="0" Margin="18,16,18,4">
+                            <TextBlock Style="{StaticResource EyebrowLabel}" Text="MEMORY USAGE" />
+                            <TextBlock Style="{StaticResource MetricValue}" Margin="0,4,0,0"
+                                       Text="{Binding Latest.RamPercent, StringFormat='{}{0:0.0}%', FallbackValue='—'}" />
+                            <TextBlock Style="{StaticResource CaptionText}">
+                                <Run Text="{Binding Latest.RamUsedBytes, Converter={StaticResource BytesToHuman}, FallbackValue='—', Mode=OneWay}" />
+                                <Run Text="of" />
+                                <Run Text="{Binding Latest.RamTotalBytes, Converter={StaticResource BytesToHuman}, FallbackValue='—', Mode=OneWay}" />
+                            </TextBlock>
+                        </StackPanel>
+                        <ctl:Sparkline Grid.Row="1" Margin="6,8,6,8" MinHeight="80"
+                                       Values="{Binding RamHistory}"
+                                       Stroke="#3FB950" Fill="#223FB950"
+                                       MinY="0" MaxY="100" />
+                    </Grid>
+                </Border>
+            </UniformGrid>
+
+            <!-- PER-CORE BARS -->
+            <Border CornerRadius="{StaticResource CornerRadiusLarge}" Padding="20" Margin="0,4,0,0"
+                    Background="{DynamicResource ControlFillColorDefaultBrush}"
+                    BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}" BorderThickness="1">
+                <StackPanel>
+                    <TextBlock Style="{StaticResource EyebrowLabel}" Text="PER-CORE UTILIZATION" />
+                    <TextBlock Style="{StaticResource MutedText}" Margin="0,4,0,12">
+                        <Run Text="Live load per logical processor (" />
+                        <Run Text="{Binding CoreCount, Mode=OneWay}" />
+                        <Run Text=" cores). Wide variance = parking or hybrid scheduler placing work asymmetrically." />
+                    </TextBlock>
+                    <ItemsControl ItemsSource="{Binding PerCoreLoads}">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <UniformGrid Columns="8" />
+                            </ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Border Margin="3,4" Padding="0" CornerRadius="{StaticResource CornerRadiusSmall}"
+                                        Background="{DynamicResource SubtleFillColorSecondaryBrush}">
+                                    <Grid>
+                                        <Grid.RowDefinitions>
+                                            <RowDefinition Height="Auto" />
+                                            <RowDefinition Height="Auto" />
+                                        </Grid.RowDefinitions>
+                                        <Grid Grid.Row="0" Margin="8,6,8,2">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="*" />
+                                                <ColumnDefinition Width="Auto" />
+                                            </Grid.ColumnDefinitions>
+                                            <TextBlock Grid.Column="0" Style="{StaticResource CaptionText}" Text="{Binding Index, StringFormat='CPU {0}'}" />
+                                            <TextBlock Grid.Column="1" Style="{StaticResource CaptionText}"
+                                                       Foreground="{DynamicResource TextFillColorPrimaryBrush}"
+                                                       Text="{Binding Load, StringFormat='{}{0:0}%'}" />
+                                        </Grid>
+                                        <ProgressBar Grid.Row="1" Margin="6,2,6,8" Height="6"
+                                                     Minimum="0" Maximum="100" Value="{Binding Load, Mode=OneWay}" />
+                                    </Grid>
+                                </Border>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </StackPanel>
+            </Border>
+
+        </StackPanel>
+    </ScrollViewer>
+</Page>
